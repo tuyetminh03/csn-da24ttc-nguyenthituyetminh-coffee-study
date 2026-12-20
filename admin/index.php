@@ -39,6 +39,39 @@ function h(?string $val): string
 {
     return htmlspecialchars((string)$val, ENT_QUOTES, 'UTF-8');
 }
+
+function resolveAdminCafeImage(?string $image, string $fallback = '../assets/images/highlands.jpg'): string
+{
+    $raw = trim((string)$image);
+    if ($raw === '') {
+        return $fallback;
+    }
+
+    if (preg_match('#^https?://#i', $raw)) {
+        return $raw;
+    }
+
+    $normalized = str_replace('\\', '/', $raw);
+    $normalized = preg_replace('#^(\./)+#', '', $normalized) ?? $normalized;
+
+    if (str_starts_with($normalized, '../')) {
+        return $normalized;
+    }
+
+    if (str_starts_with($normalized, '/')) {
+        $normalized = ltrim($normalized, '/');
+    }
+
+    if (str_starts_with($normalized, 'assets/images/')) {
+        return '../' . $normalized;
+    }
+
+    if (str_starts_with($normalized, 'images/')) {
+        return '../assets/' . $normalized;
+    }
+
+    return '../assets/images/' . ltrim($normalized, '/');
+}
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -75,13 +108,15 @@ function h(?string $val): string
       height: 54px;
       object-fit: cover;
       border-radius: 6px;
+      border: 1px solid #E6D8C8;
+      background-color: #EFE4D6;
     }
     .badge-count-wood {
-  background-color: #EFE4D6;
-  color: #3E2723;
-  border: 1px solid #DFCEBA;
-  font-weight: 600;
-}
+      background-color: #EFE4D6;
+      color: #3E2723;
+      border: 1px solid #DFCEBA;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -108,7 +143,7 @@ function h(?string $val): string
         <small class="text-muted"><code>cafe_travinh</code></small>
       </div>
       <div class="d-flex align-items-center gap-2">
-       <span class="badge badge-count-wood px-3 py-2"><?= count($cafes) ?> quán</span>
+        <span class="badge badge-count-wood px-3 py-2"><?= count($cafes) ?> quán</span>
         <a href="create.php" class="btn btn-coffee btn-sm">+ Thêm quán mới</a>
       </div>
     </div>
@@ -141,10 +176,7 @@ function h(?string $val): string
               </thead>
               <tbody>
                 <?php foreach ($cafes as $cafe): ?>
-                  <?php
-                  $imgName = trim((string)($cafe['image'] ?? ''));
-                  $imgSrc = $imgName === '' ? '../assets/images/highlands.jpg' : '../assets/images/' . $imgName;
-                  ?>
+                  <?php $imgSrc = resolveAdminCafeImage($cafe['image'] ?? ''); ?>
                   <tr>
                     <td><strong>#<?= (int)$cafe['id'] ?></strong></td>
                     <td>
@@ -152,7 +184,8 @@ function h(?string $val): string
                         src="<?= h($imgSrc) ?>"
                         alt="<?= h($cafe['name']) ?>"
                         class="thumb-img"
-                        onerror="this.onerror=null;this.src='https://placehold.co/120x80/4E342E/FFFDF9?text=Cafe';"
+                        loading="lazy"
+                        onerror="this.onerror=null;this.src='../assets/images/highlands.jpg';"
                       />
                     </td>
                     <td>
